@@ -1,6 +1,6 @@
 # vbStudio.MisaBox
 
-[English](README.md) | [Tiếng Việt](README.vi.md)
+English | [Tiếng Việt](README.vi.md)
 
 **An Excel add-in for preparing and exporting data in MISA-compatible formats.**
 
