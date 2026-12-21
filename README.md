@@ -1,5 +1,7 @@
 # vbStudio.MisaBox
 
+[English](README.md) | [Tiếng Việt](README.vi.md)
+
 **An Excel add-in for preparing and exporting data in MISA-compatible formats.**
 
 `vbStudio.MisaBox` helps users turn Excel data into structured files that follow MISA import templates, reducing manual work and data-entry errors.
