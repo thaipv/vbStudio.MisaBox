@@ -1,5 +1,7 @@
 # vbStudio.MisaBox
 
+[English](README.md) | Tiếng Việt
+
 **Add-in Excel hỗ trợ chuẩn hóa và xuất dữ liệu theo mẫu nhập liệu MISA.**
 
 `vbStudio.MisaBox` giúp chuyển dữ liệu Excel thành tệp có cấu trúc theo mẫu nhập liệu MISA, giảm thao tác thủ công và hạn chế sai sót.
