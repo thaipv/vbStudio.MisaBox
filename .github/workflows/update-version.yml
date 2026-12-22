@@ -1,0 +1,83 @@
+name: Auto Update version.json on Release
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  update-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main # Đổi thành 'master' nếu nhánh chính của bạn là master
+
+      - name: Update version.json
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          PUBLISHED_AT: ${{ github.event.release.published_at }}
+        run: |
+          python3 - << 'EOF'
+          import json
+          import os
+          import re
+
+          # 1. Lấy thông tin từ bản Release trên GitHub
+          raw_tag = os.environ.get("TAG_NAME", "").strip()
+          version_code = raw_tag.lstrip("vV") # Bỏ chữ 'v' nếu tag dạng v3.3.3 -> 3.3.3
+          
+          # Lấy ngày phát hành theo định dạng YYYY-MM-DD
+          published_at = os.environ.get("PUBLISHED_AT", "")
+          release_date = published_at[:10] if published_at else ""
+
+          # Diễn giải
+          description = f"Phát hành phiên bản {version_code}"
+
+          # Tách từng dòng trong nội dung Release làm mảng UpdateNotes
+          body = os.environ.get("RELEASE_BODY", "")
+          update_notes = []
+          for line in body.splitlines():
+              # Xóa các dấu gạch đầu dòng (-, *, •) hoặc khoảng trắng thừa ở đầu mỗi dòng
+              cleaned = re.sub(r"^[\s\-\*\•]+", "", line).strip()
+              if cleaned:
+                  update_notes.append(cleaned)
+
+          # 2. Đọc file version.json hiện tại
+          with open("version.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          sw_update = data.setdefault("SoftwareUpdate", {})
+          general = sw_update.setdefault("General", {})
+          versions = sw_update.setdefault("Versions", [])
+
+          # 3. Cập nhật LatestVersion
+          general["LatestVersion"] = version_code
+
+          # 4. Tạo object phiên bản mới và chèn lên đầu danh sách Versions
+          new_entry = {
+              "VersionCode": version_code,
+              "ReleaseDate": release_date,
+              "Description": description,
+              "UpdateNotes": update_notes
+          }
+
+          # Nếu VersionCode đã tồn tại thì xóa bản cũ trước để tránh trùng lặp
+          versions = [v for v in versions if v.get("VersionCode") != version_code]
+          versions.insert(0, new_entry)
+          sw_update["Versions"] = versions
+
+          # 5. Lưu lại file giữ nguyên tiếng Việt có dấu
+          with open("version.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=4)
+              f.write("\n")
+          EOF
+
+      - name: Commit and Push changes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add version.json
+          git commit -m "chore: update version.json to ${{ github.event.release.tag_name }} [skip ci]"
+          git push
